@@ -5,6 +5,7 @@ const OPEN_STATUSES = ["submitted", "under_review"];
 const MAX_TITLE_LENGTH = 150;
 const MIN_CONTENT_LENGTH = 50;
 const MAX_CONTENT_LENGTH = 20000;
+const POSTS_PER_APPLICATION = 1;
 
 const slugify = (value) => {
   const slug = String(value)
@@ -89,15 +90,10 @@ export const initialSubmit = async (req, res, next) => {
       });
     }
 
-    const expectedCount = type === "Poem" ? 3 : 1;
-
-    if (rawPosts.length !== expectedCount) {
+    if (rawPosts.length !== POSTS_PER_APPLICATION) {
       return res.status(400).json({
         success: false,
-        message:
-          type === "Poem"
-            ? `Poems are submitted as a set of ${expectedCount}.`
-            : `One ${type.toLowerCase()} is submitted per application.`,
+        message: `One ${type.toLowerCase()} is submitted per application.`,
       });
     }
 
