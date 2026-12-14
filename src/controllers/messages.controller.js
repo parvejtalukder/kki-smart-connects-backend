@@ -359,34 +359,6 @@ export const sendMessage = async (req, res, next) => {
     const senderId = currentUser._id;
     const receiverIdObject = receiverUser._id;
 
-    // let textMessage = null;
-    // let imageMessage = null;
-
-    // if (typeof text === "string" && text.trim()) {
-    //   const senderLanguage = currentUser.language || "en";
-    //   const receiverLanguage = receiverUser.language || "en";
-
-    //   const translatedText = await translateText(
-    //     text.trim(),
-    //     senderLanguage,
-    //     receiverLanguage
-    //   );
-
-    //   textMessage = {
-    //     originalText: text.trim(),
-    //     translatedText,
-    //     senderLanguage,
-    //     receiverLanguage,
-    //   };
-    // } else if (image) {
-    //   imageMessage = image;
-    // } else {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Text or image is required.",
-    //   });
-    // }
-
     let textMessage = null;
     let imageMessage = null;
     

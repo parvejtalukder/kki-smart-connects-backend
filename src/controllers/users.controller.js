@@ -302,8 +302,6 @@ export const updateProfile = async (req, res, next) => {
     const now = new Date();
     updates.updatedAt = now;
 
-    // Seeds a Mongo document for accounts that only exist in Firebase
-    // (for example Google sign-in) instead of silently dropping the update.
     const insertDefaults = {
       firebaseUid: uid,
       email,
