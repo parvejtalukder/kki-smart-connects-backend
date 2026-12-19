@@ -1,13 +1,13 @@
 import { getDB } from "../config/mongodb.js";
 
-const ALLOWED_TYPES = new Set(["Poem", "Article", "Story", "Essay"]);
+export const ALLOWED_TYPES = new Set(["Poem", "Article", "Story", "Essay"]);
 const OPEN_STATUSES = ["submitted", "under_review"];
 const MAX_TITLE_LENGTH = 150;
 const MIN_CONTENT_LENGTH = 50;
 const MAX_CONTENT_LENGTH = 20000;
 const POSTS_PER_APPLICATION = 1;
 
-const slugify = (value) => {
+export const slugify = (value) => {
   const slug = String(value)
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -19,11 +19,11 @@ const slugify = (value) => {
   return slug || "author";
 };
 
-const createUniqueSlug = async (authors, base) => {
+export const createUniqueSlug = async (collection, base) => {
   let slug = base;
   let suffix = 2;
 
-  while (await authors.findOne({ slug }, { projection: { _id: 1 } })) {
+  while (await collection.findOne({ slug }, { projection: { _id: 1 } })) {
     slug = `${base}-${suffix}`;
     suffix += 1;
   }
@@ -142,6 +142,13 @@ export const initialSubmit = async (req, res, next) => {
     const now = new Date();
 
     let author = await authors.findOne({ userId: user._id });
+
+    if (author?.verified === true) {
+      return res.status(409).json({
+        success: false,
+        message: "This account is already a verified author.",
+      });
+    }
 
     if (!author) {
       const publicName = String(user.displayName || "").trim() || email.split("@")[0];

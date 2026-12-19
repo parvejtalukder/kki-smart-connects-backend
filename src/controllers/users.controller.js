@@ -332,6 +332,29 @@ export const updateProfile = async (req, res, next) => {
       }
     );
 
+    const authorUpdates = {};
+
+    if (updates.displayName !== undefined) {
+      authorUpdates.publicName = updates.displayName;
+    }
+
+    if (updates.photoURL !== undefined) {
+      authorUpdates.photoURL = updates.photoURL;
+    }
+
+    if (Object.keys(authorUpdates).length) {
+      try {
+        await getDB()
+          .collection("authors")
+          .updateOne(
+            { firebaseUid: uid },
+            { $set: { ...authorUpdates, updatedAt: now } }
+          );
+      } catch (syncError) {
+        console.error("Author profile sync failed:", syncError.message);
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "User profile updated successfully.",

@@ -27,29 +27,61 @@ const upload = multer({
   },
 });
 
+const respondUploadError = (error, res, next, handleExtra) => {
+  if (handleExtra && handleExtra(error, res)) {
+    return undefined;
+  }
+
+  if (
+    error instanceof multer.MulterError &&
+    error.code === "LIMIT_FILE_SIZE"
+  ) {
+    return res.status(413).json({
+      success: false,
+      message: "Image must be 5 MB or smaller.",
+    });
+  }
+
+  if (error.code === "INVALID_FILE_TYPE") {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
+  return next(error);
+};
+
 export const uploadProfileImage = (req, res, next) => {
   upload.single("image")(req, res, (error) => {
     if (!error) {
       return next();
     }
 
-    if (
-      error instanceof multer.MulterError &&
-      error.code === "LIMIT_FILE_SIZE"
-    ) {
-      return res.status(413).json({
-        success: false,
-        message: "Image must be 5 MB or smaller.",
-      });
+    return respondUploadError(error, res, next);
+  });
+};
+
+export const uploadMediaImage = (req, res, next) => {
+  upload.single("image")(req, res, (error) => {
+    if (!error) {
+      return next();
     }
 
-    if (error.code === "INVALID_FILE_TYPE") {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
+    return respondUploadError(error, res, next, (uploadError, response) => {
+      if (
+        uploadError instanceof multer.MulterError &&
+        uploadError.code === "LIMIT_UNEXPECTED_FILE"
+      ) {
+        response.status(400).json({
+          success: false,
+          message: "Upload a single image file only.",
+        });
 
-    return next(error);
+        return true;
+      }
+
+      return false;
+    });
   });
 };

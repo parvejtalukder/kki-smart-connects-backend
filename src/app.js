@@ -6,6 +6,11 @@ import usersRoutes from "./routes/users.routes.js";
 import messagesRouter from "./routes/messages.routes.js";
 import uploadsRoutes from "./routes/uploads.routes.js";
 import authorRoutes from "./routes/authors.routes.js"
+import adminRoutes from "./routes/admin.routes.js";
+import authorStudioRoutes from "./routes/author.routes.js";
+import publicPostsRoutes from "./routes/publicPosts.routes.js";
+import articlesRoutes from "./routes/articles.routes.js";
+import mediaRoutes from "./routes/media.routes.js";
 
 const app = express();
 
@@ -24,6 +29,11 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/users", usersRoutes);
 app.use("/api/authors", authorRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/author", authorStudioRoutes);
+app.use("/api/posts", publicPostsRoutes);
+app.use("/api/articles", articlesRoutes);
+app.use("/api/media", mediaRoutes);
 app.use("/api/uploads", uploadsRoutes);
 app.use("/api/messages", messagesRouter);
 app.use("/api/translate", translateRoutes);
