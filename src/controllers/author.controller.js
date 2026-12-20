@@ -205,6 +205,7 @@ export const getPost = async (req, res, next) => {
         content: post.content,
         wordCount: post.wordCount ?? null,
         status: post.status,
+        featuredMediaId: post.featuredMediaId ?? null,
         createdAt: post.createdAt ?? null,
         updatedAt: post.updatedAt ?? null,
         publishedAt: post.publishedAt ?? null,

@@ -109,7 +109,15 @@ export const getPublicAuthor = async (req, res, next) => {
       author.userId
         ? users.findOne(
             { _id: author.userId },
-            { projection: { bio: 1, photoURL: 1, displayName: 1 } }
+            {
+              projection: {
+                displayName: 1,
+                photoURL: 1,
+                bio: 1,
+                gender: 1,
+                socialLinks: 1,
+              },
+            }
           )
         : Promise.resolve(null),
       posts
@@ -143,16 +151,25 @@ export const getPublicAuthor = async (req, res, next) => {
       excerpt: buildExcerpt(post),
     }));
 
+    const publicName =
+      account?.displayName?.trim() ||
+      author.publicName?.trim() ||
+      "Author";
+
     return res.status(200).json({
       success: true,
       message: "Author retrieved successfully.",
       author: {
         _id: author._id,
-        publicName:
-          author.publicName?.trim() || account?.displayName?.trim() || "Author",
+        publicName,
         slug: author.slug,
-        bio: account?.bio ?? "",
-        photoURL: author.photoURL || account?.photoURL || null,
+        photoURL: account?.photoURL || author.photoURL || null,
+        bio: typeof account?.bio === "string" ? account.bio : "",
+        gender: typeof account?.gender === "string" ? account.gender : "",
+        socialLinks:
+          account?.socialLinks && typeof account.socialLinks === "object"
+            ? account.socialLinks
+            : {},
         verified: true,
         createdAt: author.createdAt ?? null,
       },
@@ -185,7 +202,16 @@ export const getPublicAuthors = async (req, res, next) => {
           let: { userId: "$userId" },
           pipeline: [
             { $match: { $expr: { $eq: ["$_id", "$$userId"] } } },
-            { $project: { _id: 0, bio: 1, photoURL: 1, displayName: 1 } },
+            {
+              $project: {
+                _id: 0,
+                displayName: 1,
+                photoURL: 1,
+                bio: 1,
+                gender: 1,
+                socialLinks: 1,
+              },
+            },
           ],
           as: "account",
         },
@@ -206,14 +232,23 @@ export const getPublicAuthors = async (req, res, next) => {
     }
 
     pipeline.push(
-      { $sort: { publicName: 1, _id: 1 } },
+      {
+        $sort: {
+          displayName: { $ifNull: ["$account.displayName", "$publicName"] },
+          _id: 1,
+        },
+      },
       {
         $project: {
           _id: 1,
-          publicName: { $ifNull: ["$publicName", "$account.displayName"] },
+          publicName: {
+            $ifNull: ["$account.displayName", "$publicName"],
+          },
           slug: 1,
-          photoURL: { $ifNull: ["$photoURL", "$account.photoURL"] },
+          photoURL: { $ifNull: ["$account.photoURL", "$photoURL"] },
           bio: { $ifNull: ["$account.bio", ""] },
+          gender: { $ifNull: ["$account.gender", ""] },
+          socialLinks: { $ifNull: ["$account.socialLinks", {}] },
           createdAt: 1,
         },
       },

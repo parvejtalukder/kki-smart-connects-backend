@@ -142,6 +142,7 @@ export const getPublishedPosts = async (req, res, next) => {
         $match: {
           $or: [
             { title: pattern },
+            { content: pattern },
             { theme: pattern },
             { category: pattern },
             { "author.publicName": pattern },

@@ -5,7 +5,7 @@ import { ALLOWED_TYPES, createUniqueSlug, slugify } from "./authors.controller.j
 
 const APPLICATION_STATUSES = ["submitted", "under_review", "approved", "rejected"];
 const REVIEW_ACTIONS = ["under_review", "approved", "rejected"];
-const POST_STATUSES = ["draft", "published"];
+const POST_STATUSES = ["draft", "pending", "published"];
 
 const APPLICATION_TRANSITIONS = {
   submitted: ["under_review", "approved", "rejected"],
@@ -650,7 +650,7 @@ export const getPosts = async (req, res, next) => {
     if (status !== undefined && !POST_STATUSES.includes(status)) {
       return res.status(400).json({
         success: false,
-        message: "Post status must be draft or published.",
+        message: "Post status must be draft, pending, or published.",
       });
     }
 
@@ -766,7 +766,7 @@ export const updatePostStatus = async (req, res, next) => {
       return sendInvalidId(res, "post");
     }
 
-    if (!POST_STATUSES.includes(status)) {
+    if (!POST_STATUSES.includes(status) || status === "pending") {
       return res.status(400).json({
         success: false,
         message: "Post status must be draft or published.",
@@ -791,7 +791,7 @@ export const updatePostStatus = async (req, res, next) => {
     }
 
     if (status === "published") {
-      if (post.status !== "draft") {
+      if (post.status !== "draft" && post.status !== "pending") {
         return res.status(409).json({
           success: false,
           message: `A post with status ${post.status} cannot be published.`,

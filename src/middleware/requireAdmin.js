@@ -25,6 +25,14 @@ const requireAdmin = async (req, res, next) => {
       });
     }
 
+    if (user.status === "blocked") {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_BLOCKED",
+        message: "Your account has been blocked. Please contact the editorial team.",
+      });
+    }
+
     if (user.role !== "admin") {
       return res.status(403).json({
         success: false,

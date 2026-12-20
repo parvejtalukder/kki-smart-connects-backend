@@ -24,6 +24,20 @@ const getReceiverSocketId = (userId) => {
   return Array.from(userSocketMap.get(String(userId)) || []);
 };
 
+const disconnectUserSockets = (userId) => {
+  const key = String(userId);
+  const socketIds = userSocketMap.get(key);
+
+  if (!socketIds?.size) return;
+
+  Array.from(socketIds).forEach((socketId) => {
+    const socket = io.sockets.sockets.get(socketId);
+
+    if (socket) socket.disconnect(true);
+  });
+
+  userSocketMap.delete(key);
+};
 
 io.use(async (socket, next) => {
   try {
@@ -43,6 +57,9 @@ io.use(async (socket, next) => {
     if (!user) {
       return next(new Error("User not found"));
     }
+    if (user.status === "blocked") {
+      return next(new Error("Your account has been blocked."));
+    }
     socket.data.userId = user._id.toString();
     next();
   } catch (error) {
@@ -53,7 +70,6 @@ io.use(async (socket, next) => {
     next(new Error("Unauthorized"));
   }
 });
-
 
 io.on("connection", (socket) => {
   const userId = socket.data.userId;
@@ -79,5 +95,4 @@ io.on("connection", (socket) => {
   });
 });
 
-
-export { app, server, io, getReceiverSocketId };
+export { app, server, io, getReceiverSocketId, disconnectUserSockets };
