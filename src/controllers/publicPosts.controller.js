@@ -1,4 +1,5 @@
 import { getDB } from "../config/mongodb.js";
+import { attachFeaturedImages } from "../services/publicPost.helpers.js";
 
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 30;
@@ -100,6 +101,11 @@ const publicPostProjection = {
   wordCount: 1,
   publishedAt: "$feedDate",
   excerpt: { $substrCP: ["$content", 0, EXCERPT_LENGTH] },
+  featuredMediaId: 1,
+  featuredImageId: 1,
+  featuredImage: 1,
+  imageId: 1,
+  featuredMedia: 1,
   author: {
     _id: "$author._id",
     publicName: {
@@ -174,11 +180,12 @@ export const getPublishedPosts = async (req, res, next) => {
     const categories = (first?.categories ?? []).filter(
       (item) => item?.category
     );
+    const posts = await attachFeaturedImages(first?.items ?? []);
 
     return res.status(200).json({
       success: true,
       message: "Published works retrieved successfully.",
-      posts: first?.items ?? [],
+      posts,
       categories,
       pagination: buildPagination(page, limit, first?.total?.[0]?.count ?? 0),
     });

@@ -1,7 +1,10 @@
 import { ObjectId } from "mongodb";
 
 import { getDB } from "../config/mongodb.js";
-import { createUniqueSlug, slugify } from "./authors.controller.js";
+import {
+  attachFeaturedImages,
+  buildExcerpt,
+} from "../services/publicPost.helpers.js";
 
 const SLUG_PATTERN = /^[a-z0-9-]{1,60}$/;
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
@@ -64,6 +67,11 @@ const summaryStages = (match, limit) => [
       wordCount: 1,
       publishedAt: "$feedDate",
       excerpt: { $substrCP: ["$content", 0, EXCERPT_LENGTH] },
+      featuredMediaId: 1,
+      featuredImageId: 1,
+      featuredImage: 1,
+      imageId: 1,
+      featuredMedia: 1,
       author: {
         _id: "$author._id",
         publicName: { $ifNull: ["$author.publicName", null] },
@@ -116,35 +124,17 @@ export const getPublicArticle = async (req, res, next) => {
       return sendNotFound(res);
     }
 
-    const account = post.userId
+    const accountId = author.userId || post.userId;
+    const account = accountId
       ? await users.findOne(
-          { _id: post.userId },
-          { projection: { displayName: 1, photoURL: 1 } }
+          { _id: accountId },
+          { projection: { displayName: 1, bio: 1, photoURL: 1 } }
         )
       : null;
 
-    let slug = typeof post.slug === "string" ? post.slug.trim() : "";
+    const slug = typeof post.slug === "string" ? post.slug.trim() : "";
 
-    if (!slug) {
-      const candidate = await createUniqueSlug(posts, slugify(post.title));
-      const updated = await posts.updateOne(
-        { _id: post._id, slug: { $exists: false } },
-        { $set: { slug: candidate, updatedAt: new Date() } }
-      );
-
-      if (updated.matchedCount === 0) {
-        const current = await posts.findOne(
-          { _id: post._id },
-          { projection: { slug: 1 } }
-        );
-
-        slug = current?.slug ?? candidate;
-      } else {
-        slug = candidate;
-      }
-    }
-
-    const [related, recentPool, categories] = await Promise.all([
+    const [relatedRaw, recentPoolRaw, categories] = await Promise.all([
       posts
         .aggregate(
           summaryStages(
@@ -168,6 +158,12 @@ export const getPublicArticle = async (req, res, next) => {
       categoryCounts(),
     ]);
 
+    const [related, recentPool, [resolvedPost]] = await Promise.all([
+      attachFeaturedImages(relatedRaw),
+      attachFeaturedImages(recentPoolRaw),
+      attachFeaturedImages([post]),
+    ]);
+
     const relatedIds = new Set(related.map((item) => String(item._id)));
     const recent = recentPool
       .filter((item) => !relatedIds.has(String(item._id)))
@@ -188,14 +184,16 @@ export const getPublicArticle = async (req, res, next) => {
         category: post.category,
         theme: post.theme ?? "",
         content: typeof post.content === "string" ? post.content : "",
+        excerpt: buildExcerpt(post),
         wordCount: post.wordCount ?? 0,
         publishedAt: post.publishedAt ?? post.createdAt ?? null,
-        featuredImage: null,
+        featuredImage: resolvedPost?.featuredImage ?? null,
         author: {
           _id: author._id,
           publicName,
           slug: author.slug ?? "",
           photoURL: author.photoURL || account?.photoURL || null,
+          bio: account?.bio ?? "",
         },
       },
       related,

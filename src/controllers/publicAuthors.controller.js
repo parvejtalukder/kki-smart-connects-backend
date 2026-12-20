@@ -1,6 +1,10 @@
 import { ObjectId } from "mongodb";
 
 import { getDB } from "../config/mongodb.js";
+import {
+  attachFeaturedImages,
+  buildExcerpt,
+} from "../services/publicPost.helpers.js";
 
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 30;
@@ -112,12 +116,18 @@ export const getPublicAuthor = async (req, res, next) => {
         .find(publishedFilter, {
           projection: {
             order: 1,
+            slug: 1,
             title: 1,
             category: 1,
             theme: 1,
             content: 1,
             wordCount: 1,
             publishedAt: 1,
+            featuredMediaId: 1,
+            featuredImageId: 1,
+            featuredImage: 1,
+            imageId: 1,
+            featuredMedia: 1,
           },
         })
         .sort({ publishedAt: -1, _id: -1 })
@@ -126,6 +136,12 @@ export const getPublicAuthor = async (req, res, next) => {
         .toArray(),
       posts.countDocuments(publishedFilter),
     ]);
+
+    const postsWithMedia = await attachFeaturedImages(authorPosts);
+    const resolvedPosts = postsWithMedia.map((post) => ({
+      ...post,
+      excerpt: buildExcerpt(post),
+    }));
 
     return res.status(200).json({
       success: true,
@@ -140,7 +156,7 @@ export const getPublicAuthor = async (req, res, next) => {
         verified: true,
         createdAt: author.createdAt ?? null,
       },
-      posts: authorPosts,
+      posts: resolvedPosts,
       pagination: buildPagination(page, limit, total),
       counts: {
         publishedPosts: total,
